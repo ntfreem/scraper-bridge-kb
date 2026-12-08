@@ -1,8 +1,8 @@
-import { Radar, ShieldCheck, ShieldOff, Plug } from "lucide-react";
+import { Radar, ShieldCheck, ShieldOff, Plug, Library } from "lucide-react";
 import { Button } from "./ui/button";
 import { Chip } from "./StatusPill";
 
-export const CrawlerHeader = ({ settings, bb, onOpenBridgeBot }) => {
+export const CrawlerHeader = ({ settings, bb, onOpenBridgeBot, view, onToggleKb }) => {
   const bypass = settings?.bypass;
   return (
     <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-[#1E2A3A] bg-[#0B0F14]/95 px-5 backdrop-blur-xl">
@@ -25,6 +25,16 @@ export const CrawlerHeader = ({ settings, bb, onOpenBridgeBot }) => {
             {bypass?.configured ? `Vercel bypass: ${bypass.origin.replace("https://", "")}` : bypass?.problem ? "Vercel bypass: misconfigured" : "Vercel bypass: off"}
           </span>
         </Chip>
+        <Button
+          data-testid="open-kb-button"
+          variant="outline"
+          size="sm"
+          onClick={onToggleKb}
+          className={`h-8 gap-2 rounded-sm border-[#2E415B] font-mono text-[11px] uppercase tracking-wider hover:bg-[#17202C] ${view === "kb" ? "bg-[#1E2A3A] text-zinc-100" : "bg-[#111720] text-zinc-300"}`}
+        >
+          <Library className="h-3.5 w-3.5" />
+          {view === "kb" ? "Back to crawler" : "Knowledge base"}
+        </Button>
         <Button
           data-testid="open-bridgebot-button"
           variant="outline"

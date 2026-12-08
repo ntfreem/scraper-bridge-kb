@@ -10,6 +10,8 @@ import { ResultsTable } from "./components/ResultsTable";
 import { PageDetailDrawer } from "./components/PageDetailDrawer";
 import { BridgeBotConnectDialog } from "./components/BridgeBotConnectDialog";
 import { PublishDialog } from "./components/PublishDialog";
+import { KnowledgeBaseBrowser } from "./components/KnowledgeBaseBrowser";
+import { KbEntryDrawer } from "./components/KbEntryDrawer";
 import { api, downloadExport, errorText } from "./lib/api";
 
 const useRun = (runId) => {
@@ -56,6 +58,11 @@ export default function App() {
   const [publishOpen, setPublishOpen] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [view, setView] = useState("crawl");
+  const [kbInstance, setKbInstance] = useState("");
+  const [kbEntry, setKbEntry] = useState(null);
+  const closeKbEntry = useCallback(() => setKbEntry(null), []);
+  const showRun = useCallback((id) => { setView("crawl"); setRunId(id); }, []);
   const { run, pages } = useRun(runId);
 
   const loadRuns = useCallback(() => api.get("/runs").then((r) => setRuns(r.data)).catch(() => {}), []);
@@ -115,13 +122,18 @@ export default function App() {
   return (
     <TooltipProvider delayDuration={200}>
       <div className="min-h-screen bg-[#0B0F14] text-zinc-200">
-        <CrawlerHeader settings={settings} bb={bb} onOpenBridgeBot={() => setConnectOpen(true)} />
+        <CrawlerHeader settings={settings} bb={bb} onOpenBridgeBot={() => setConnectOpen(true)}
+          view={view} onToggleKb={() => setView((v) => (v === "kb" ? "crawl" : "kb"))} />
         <div className="flex flex-col lg:h-[calc(100vh-3.5rem)] lg:flex-row lg:overflow-hidden">
-          <RunsSidebar runs={runs} selectedId={runId} onSelect={setRunId} onNew={() => setRunId(null)} onDelete={remove} />
+          <RunsSidebar runs={runs} selectedId={runId} onSelect={showRun} onNew={() => showRun(null)} onDelete={remove} />
           <main className="grid-texture thin-scroll flex-1 overflow-y-auto">
             <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-8 sm:py-8">
-              {!runId && <CrawlConfigCard settings={settings} onStarted={(id) => { setRunId(id); loadRuns(); }} />}
-              {runId && run && (
+              {view === "kb" && (
+                <KnowledgeBaseBrowser bb={bb} instance={kbInstance} setInstance={setKbInstance}
+                  onInspect={setKbEntry} onNeedConnect={() => setConnectOpen(true)} />
+              )}
+              {view === "crawl" && !runId && <CrawlConfigCard settings={settings} onStarted={(id) => { setRunId(id); loadRuns(); }} />}
+              {view === "crawl" && runId && run && (
                 <>
                   <RunSummary run={run} onCancel={cancel} cancelling={cancelling} />
                   <ResultsTable pages={pages} selected={selected} setSelected={setSelected} onInspect={setInspect}
@@ -132,6 +144,7 @@ export default function App() {
           </main>
         </div>
         {runId && <PageDetailDrawer runId={runId} pageId={inspect} onClose={() => setInspect(null)} />}
+        <KbEntryDrawer instanceId={kbInstance} sourceId={kbEntry} onClose={closeKbEntry} />
         <BridgeBotConnectDialog open={connectOpen} onOpenChange={setConnectOpen} bb={bb} setBb={setBb} />
         {run && (
           <PublishDialog open={publishOpen} onOpenChange={setPublishOpen} bb={bb} run={run} pageIds={[...selected]}

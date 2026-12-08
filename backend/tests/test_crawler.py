@@ -18,7 +18,7 @@ from crawler.export import build_export
 from crawler.fetch import Fetcher
 from crawler.render import Renderer, playwright_available
 from crawler.store import Store
-from crawler.bridgebot import BridgeBotClient
+from crawler.bridgebot import BridgeBotClient, BridgeBotError
 from tools import test_site, stub_bridgebot
 
 SECRET = "unit-secret-XYZ-987"
@@ -249,3 +249,41 @@ async def test_export_round_trips_and_publish_via_stub(tmp_path, site, stub_url)
     assert result["updated"] == 1 and result["imported"] == 0 and not result["not_applied"]
     after = (await client.diff("ws-test", eligible))[0]["source"]
     assert after["id"] == sid and after["category"] == "Kept" and after["priority"] == 2 and after["is_active"] is False
+
+
+@pytest.mark.asyncio
+async def test_kb_browser_reads_existing_entries(tmp_path, site, stub_url):
+    client = BridgeBotClient(make_settings(tmp_path, site))
+    httpx.post(f"{stub_url}/api/_stub/reset")
+    await client.connect(stub_url, "admin@example.com", "stub-password")
+    assert (await client.kb_list("ws-test"))["entries"] == []
+
+    token = {"Authorization": f"Bearer {stub_bridgebot.TOKEN}", "X-Instance-ID": "ws-test"}
+    httpx.post(f"{stub_url}/api/knowledge/import", headers=token, json={"version": 1, "sources": [
+        {"id": "faq-1", "type": "faq", "title": "Reset password", "content": "Go to settings. " * 40,
+         "category": "Account", "priority": 1},
+        {"id": "url-1", "type": "url", "title": "Docs home", "content": "Welcome", "url": "https://d.example/?utm_x=1"},
+    ]})
+    # Cached: the new entries show only after a refresh.
+    assert (await client.kb_list("ws-test"))["count"] == 0
+    listing = await client.kb_list("ws-test", refresh=True)
+    assert listing["count"] == 2 and listing["capped"] is False
+    by_title = {e["title"]: e for e in listing["entries"]}
+    faq = by_title["Reset password"]
+    assert faq["type"] == "faq" and faq["category"] == "Account" and faq["priority"] == 1
+    assert "content" not in faq and faq["content_chars"] == len("Go to settings. " * 40)
+    assert by_title["Docs home"]["canonical_url"] == "https://d.example/"
+    entry = await client.kb_entry("ws-test", faq["id"])
+    assert entry["content"].startswith("Go to settings.")
+    assert (await client.kb_list("ws-other", refresh=True))["count"] == 0
+
+    with pytest.raises(BridgeBotError) as missing:
+        await client.kb_entry("ws-test", "no-such-id")
+    assert missing.value.status == 404
+    with pytest.raises(BridgeBotError) as unknown:
+        await client.kb_list("not-my-workspace")
+    assert unknown.value.status == 422
+    client.disconnect()
+    with pytest.raises(BridgeBotError) as gone:
+        await client.kb_list("ws-test")
+    assert gone.value.status == 409
