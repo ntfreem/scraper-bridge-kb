@@ -99,3 +99,4 @@ frontend/build/
 credentials.json
 *.key
 .credentials
+!backend/.env.example

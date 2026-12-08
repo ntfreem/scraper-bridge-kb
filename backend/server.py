@@ -241,6 +241,19 @@ async def bridgebot_publish(run_id: str, body: PublishBody):
     return await bridgebot.publish(body.instance_id, run, _selected(run_id, body.page_ids), body.category, body.priority)
 
 
+@api.get("/bridgebot/kb")
+async def bridgebot_kb(instance_id: str, refresh: bool = False):
+    """Read-only listing of a workspace's knowledge entries (without full text)."""
+    return await bridgebot.kb_list(instance_id, refresh)
+
+
+@api.get("/bridgebot/kb/{source_id}")
+async def bridgebot_kb_entry(source_id: str, instance_id: str):
+    entry = await bridgebot.kb_entry(instance_id, source_id)
+    entry["chunks"] = chunk_text(entry["content"]) if entry["content"] else []
+    return entry
+
+
 @app.exception_handler(BridgeBotError)
 async def bridgebot_error(_request, exc: BridgeBotError):
     return JSONResponse({"detail": str(exc)}, status_code=exc.status)

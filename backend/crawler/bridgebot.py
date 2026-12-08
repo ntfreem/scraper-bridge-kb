@@ -7,6 +7,8 @@ ican-group/discord-pro backend/server.py):
   PUT  /api/knowledge/sources/id  (X-Instance-ID) {title, content}; keeps id, category, priority,
                                   is_active and Zendesk links, rebuilds BM25 + pgvector parts
 """
+import time
+from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 import httpx
@@ -17,6 +19,10 @@ from .extract import KB_MAX_TEXT_CHARS
 from .urls import bridgebot_canonical
 
 IMPORT_BATCH_PAGES = 200
+LIST_CAP = 2000          # BridgeBot's GET /api/knowledge/sources returns at most this many entries
+KB_CACHE_SECONDS = 120   # the browser reuses one listing per workspace for this long
+_SUMMARY_KEYS = ("id", "type", "title", "url", "canonical_url", "category", "priority", "is_active", "tags",
+                 "filename", "created_at", "updated_at")
 
 
 class BridgeBotError(Exception):
@@ -35,6 +41,7 @@ class BridgeBotClient:
         self.email = ""
         self.token = ""
         self.instances: list[dict] = []
+        self._kb_cache: dict[str, tuple[float, str, list[dict]]] = {}
 
     @property
     def connected(self) -> bool:
@@ -47,6 +54,7 @@ class BridgeBotClient:
     def disconnect(self):
         self.base_url = self.email = self.token = ""
         self.instances = []
+        self._kb_cache = {}
 
     def _validate_base(self, base_url: str) -> str:
         base = base_url.strip().rstrip("/")
@@ -102,6 +110,44 @@ class BridgeBotClient:
         if instance_id not in {i["id"] for i in self.instances}:
             raise BridgeBotError("Unknown workspace for this BridgeBot account", 422)
 
+    async def _kb_sources(self, instance_id: str, refresh: bool) -> tuple[str, list[dict]]:
+        """Read-only: the workspace's entries, cached briefly so opening one doesn't re-download all."""
+        self._require(instance_id)
+        cached = self._kb_cache.get(instance_id)
+        if cached and not refresh and time.monotonic() - cached[0] < KB_CACHE_SECONDS:
+            return cached[1], cached[2]
+        data = await self._request("GET", "/api/knowledge/sources", instance_id=instance_id)
+        if not isinstance(data, list):
+            raise BridgeBotError("BridgeBot returned an unexpected knowledge list")
+        fetched_at = datetime.now(timezone.utc).isoformat()
+        self._kb_cache[instance_id] = (time.monotonic(), fetched_at, data)
+        return fetched_at, data
+
+    async def kb_list(self, instance_id: str, refresh: bool = False) -> dict:
+        fetched_at, sources = await self._kb_sources(instance_id, refresh)
+        entries = []
+        for s in sources:
+            row = {k: s.get(k) for k in _SUMMARY_KEYS}
+            content = s.get("content") or ""
+            row["content_chars"] = len(content)
+            row["snippet"] = " ".join(content[:240].split())
+            entries.append(row)
+        return {"instance_id": instance_id, "fetched_at": fetched_at, "count": len(entries),
+                "capped": len(entries) >= LIST_CAP, "cap": LIST_CAP, "entries": entries}
+
+    async def kb_entry(self, instance_id: str, source_id: str) -> dict:
+        _, sources = await self._kb_sources(instance_id, False)
+        found = next((s for s in sources if s.get("id") == source_id), None)
+        if found is None:  # added since the cached listing, or beyond it: look once more
+            _, sources = await self._kb_sources(instance_id, True)
+            found = next((s for s in sources if s.get("id") == source_id), None)
+        if found is None:
+            raise BridgeBotError("Entry not found in this workspace's listing", 404)
+        entry = {k: found.get(k) for k in _SUMMARY_KEYS}
+        entry["content"] = found.get("content") or ""
+        entry["content_chars"] = len(entry["content"])
+        return entry
+
     async def diff(self, instance_id: str, pages: list[dict]) -> list[dict]:
         self._require(instance_id)
         sources = await self._request("GET", "/api/knowledge/sources", instance_id=instance_id)
@@ -149,6 +195,7 @@ class BridgeBotClient:
             except BridgeBotError as e:
                 errors.append({"page_id": d["page_id"], "url": d["url"], "error": str(e)})
         after = await self.diff(instance_id, pages)
+        self._kb_cache.pop(instance_id, None)
         return {
             "imported": sum(r.get("imported", 0) for r in import_results),
             "skipped_existing": sum(r.get("skipped_existing", 0) for r in import_results),

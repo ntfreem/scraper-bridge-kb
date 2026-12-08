@@ -118,6 +118,17 @@ After publishing, the crawler compares again and reports any page that still dif
 does all database writes and indexing. See `docs/bridgebot-integration.md` for the compatibility
 analysis and its limits.
 
+### Browsing what is already in BridgeBot
+
+Once connected, **Knowledge base** in the header lists a workspace's existing entries, read-only:
+title, type, URL or file name, category, priority, active status, size and last update, with
+search and filters by type, category and status. **Inspect** shows an entry's stored text and an
+estimate of its search parts. Nothing is written to BridgeBot from this view.
+
+The list comes from `GET /api/knowledge/sources` and is cached for two minutes per workspace
+(**Refresh** fetches it again; publishing clears it). BridgeBot returns at most 2,000 entries, so a
+larger workspace shows a warning that the list may be incomplete.
+
 ## Configuration
 
 See `backend/.env.example`. Every setting is optional.
