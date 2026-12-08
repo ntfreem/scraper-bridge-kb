@@ -87,3 +87,9 @@ mobile/.metro-cache/
 
 # overlay black-box crash/user-report dumps — session data, never history
 **/.emergent/recordings/
+
+# Crawler
+backend/data/
+backend/.venv/
+backend/.env
+frontend/build/

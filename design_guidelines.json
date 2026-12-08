@@ -1,0 +1,229 @@
+{
+  "project_title": "BridgeBot Knowledge Crawler Standalone Dashboard",
+  "app_type": "dashboard",
+  "design_archetype": "ARCHETYPE 4: SWISS & HIGH-CONTRAST + ARCHETYPE 2: THE PERFORMANCE PRO (Clean Technical Precision)",
+  "theme": "dark_default_with_tactical_monochrome",
+  "description": "A high-precision developer workspace for autonomous web crawling, inspection, search chunk previewing, export, and optional BridgeBot knowledge base publishing.",
+  
+  "typography": {
+    "pairing_archetype": "The Swiss Brutalist / Developer Studio",
+    "font_family_heading": "Cabinet Grotesk, Chivo, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+    "font_family_body": "IBM Plex Sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+    "font_family_mono": "JetBrains Mono, Roboto Mono, source-code-pro, Menlo, Monaco, Consolas, monospace",
+    "rules": {
+      "headings_ban": "Do NOT use Inter, Roboto, Open Sans, or Lato for Main and sub-headings",
+      "h1": "text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-100",
+      "h2": "text-xl sm:text-2xl font-semibold tracking-tight text-zinc-100",
+      "h3": "text-base sm:text-lg font-medium text-zinc-200",
+      "h4_widget": "text-sm font-semibold tracking-wide uppercase text-zinc-400",
+      "body": "text-sm font-normal text-zinc-300 leading-relaxed",
+      "code_and_urls": "font-mono text-xs text-emerald-400/90 tracking-tight",
+      "overline_labels": "text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.18em] text-zinc-400"
+    }
+  },
+
+  "colors": {
+    "mode": "dark",
+    "background_base": "#0B0F14",
+    "background_surface": "#111720",
+    "background_surface_elevated": "#17202C",
+    "background_card": "#131B26",
+    "border_subtle": "#1E2A3A",
+    "border_active": "#2E415B",
+    
+    "primary_kinetic": {
+      "accent_emerald": "#10B981",
+      "accent_emerald_muted": "rgba(16, 185, 129, 0.12)",
+      "accent_amber": "#F59E0B",
+      "accent_cyan": "#06B6D4",
+      "danger_red": "#EF4444",
+      "danger_red_muted": "rgba(239, 68, 68, 0.15)"
+    },
+    
+    "diff_badges": {
+      "new_page": {
+        "bg": "bg-emerald-950/70",
+        "border": "border-emerald-500/40",
+        "text": "text-emerald-300",
+        "label": "NEW"
+      },
+      "changed_page": {
+        "bg": "bg-amber-950/70",
+        "border": "border-amber-500/40",
+        "text": "text-amber-300",
+        "label": "CHANGED"
+      },
+      "unchanged_page": {
+        "bg": "bg-zinc-900/80",
+        "border": "border-zinc-700/50",
+        "text": "text-zinc-400",
+        "label": "UNCHANGED"
+      }
+    },
+
+    "status_pills": {
+      "success": "bg-emerald-500/10 text-emerald-400 border border-emerald-500/30",
+      "crawling": "bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 animate-pulse",
+      "skipped": "bg-zinc-800/60 text-zinc-400 border border-zinc-700/40",
+      "failed": "bg-rose-500/10 text-rose-400 border border-rose-500/30",
+      "idle": "bg-zinc-900 text-zinc-500 border border-zinc-800"
+    },
+
+    "prohibitions": [
+      "NO teal green or teal blue (#1B93A4) for dashboards",
+      "NO AI purple (#7351B7)",
+      "NO pure transparent background on header, menus, popovers, or drawers"
+    ]
+  },
+
+  "layout_and_grids": {
+    "pattern": "High Density Technical Grid with 3-Zone Workspace",
+    "structure": {
+      "top_header": "h-14 border-b border-border bg-[#0B0F14]/95 backdrop-blur px-5 flex items-center justify-between sticky top-0 z-40",
+      "main_shell": "flex flex-col lg:flex-row h-[calc(100vh-3.5rem)] overflow-hidden",
+      "runs_sidebar": "w-full lg:w-72 xl:w-80 border-r border-border bg-[#0E141D] flex flex-col shrink-0 overflow-y-auto",
+      "primary_workspace": "flex-1 flex flex-col overflow-y-auto bg-[#0B0F14]",
+      "detail_drawer_or_sheet": "Sheet component on right (w-full sm:max-w-xl md:max-w-2xl bg-[#111720] border-l border-border p-6 overflow-y-auto z-50)"
+    },
+    "grid_alignment": "Bento density mode B: compact gaps (gap-4 to gap-5), sharp or subtle 6px rounded edges, no decorative fluff."
+  },
+
+  "key_components_mapping": {
+    "top_navbar": {
+      "component_path": "src/components/CrawlerHeader.js",
+      "elements": [
+        "Brand Identity: 'BridgeBot Crawler' badge with independent/standalone pill ('Standalone Engine')",
+        "Vercel Bypass Status pill: configured (emerald check) / not configured (amber dash)",
+        "BridgeBot Publishing trigger button with connection state dot",
+        "Quick Export All Selected button with count badge"
+      ]
+    },
+    "runs_sidebar": {
+      "component_path": "src/components/RunsSidebar.js",
+      "elements": [
+        "Runs history list sorted by timestamp",
+        "Each run card: domain name, level badge (L1-L4), page count, status pill (completed/canceled/failed), timestamp",
+        "Active run selection highlight",
+        "Clear/New run trigger"
+      ]
+    },
+    "crawl_config_card": {
+      "component_path": "src/components/CrawlConfigCard.js",
+      "elements": [
+        "Start URL input with validation and clear button",
+        "Depth Level Selector: Segmented 1 to 4 toggle group with tooltips",
+        "Path restriction prefix (e.g., /docs/, /blog/) with wildcard help",
+        "Page Limit number input (default 50, customizable 5-500)",
+        "JavaScript Rendering toggle (Playwright/Headless vs fast static HTTP crawler)",
+        "Vercel Protection Secret status indicator (read-only indicator from server-side env)",
+        "Test Access action button with instant modal or expandable results panel",
+        "Start Crawl CTA button (high visibility kinetic emerald)"
+      ]
+    },
+    "test_access_panel": {
+      "component_path": "src/components/TestAccessModal.js",
+      "elements": [
+        "Direct ping to target URL before crawling",
+        "HTTP status code (200 OK, 403 Forbidden, 301 Redirect)",
+        "Detected page title and content-type",
+        "Extracted text preview snippet (first 300 chars)",
+        "Diagnostic errors (CORS, SSL, Cloudflare challenge, or robots.txt restrictions)"
+      ]
+    },
+    "live_progress_banner": {
+      "component_path": "src/components/CrawlProgressBanner.js",
+      "elements": [
+        "Current crawl progress bar (discovered vs crawled)",
+        "Active URL in flight with live spinner",
+        "Counters: Crawled, In Queue, Skipped, Errors",
+        "Cancel Crawl button (destructive variant with immediate abort signal)"
+      ]
+    },
+    "results_table": {
+      "component_path": "src/components/ResultsTable.js",
+      "elements": [
+        "Select-all eligible pages checkbox in table header",
+        "Filter tabs: All, Ready, Skipped, Errors",
+        "Columns: [Checkbox, URL + Title preview, Crawl Level (L1-L4 badge), Status (Success/Skipped/Failed), Chars/Tokens, Reason/Notes, Actions (Inspect button)]",
+        "Bulk action bar: Export selected JSON, BridgeBot Publish selected (if connected)"
+      ]
+    },
+    "page_detail_drawer": {
+      "component_path": "src/components/PageDetailDrawer.js",
+      "elements": [
+        "Uses shadcn Sheet or Dialog component",
+        "Full Page Title & Normalized URL",
+        "Metadata badges: Level, HTTP status, char count, crawl latency",
+        "Extracted Text full preview in clean monospace scroll box with copy button",
+        "Search Chunks visualization: segmented cards showing proposed 500-1000 char semantic chunks with chunk index and token estimates",
+        "Skip / Fail diagnostic reason if not successful"
+      ]
+    },
+    "bridgebot_modal": {
+      "component_path": "src/components/BridgeBotPublishModal.js",
+      "elements": [
+        "Connect Dialog: Base URL input, Email input, Password input, Connect button",
+        "Workspace Selector dropdown (fetched after auth)",
+        "Sync Diff Analysis: Per-page status badges (NEW in emerald, CHANGED in amber, UNCHANGED in muted gray)",
+        "Confirmation review of pages to be inserted vs updated",
+        "Publish action button with progress indicator"
+      ]
+    }
+  },
+
+  "surface_and_visual_enhancers": {
+    "grid_borders": "Subtle 1px border-[#1E2A3A] on cards, panels, and table cells.",
+    "subtle_texture": "Low-opacity matrix grid pattern in CSS background for developer terminal vibe.",
+    "shadows": "Hard 1px drop outlines with soft shadow-[0_4px_20px_rgba(0,0,0,0.35)] on elevated panels.",
+    "chips": "Monospace uppercase badges (e.g. [LVL 2], [JS ON], [200 OK], [V-SECRET ON])."
+  },
+
+  "accessibility_and_contrast": {
+    "wcag_standards": "All text complies with WCAG AA 4.5:1 minimum against dark surfaces (#0B0F14 / #111720).",
+    "interactive_states": "Hover on rows: bg-[#151D2A]. Active buttons show distinct focus ring (ring-2 ring-emerald-500/50).",
+    "data_testids": "MANDATORY: Every button, input, toggle, run item, checkbox, and status badge must have explicit data-testid attributes."
+  },
+
+  "testing_attributes": {
+    "test_access_btn": "data-testid=\"test-access-button\"",
+    "start_crawl_btn": "data-testid=\"start-crawl-button\"",
+    "cancel_crawl_btn": "data-testid=\"cancel-crawl-button\"",
+    "export_json_btn": "data-testid=\"export-json-button\"",
+    "publish_bridgebot_btn": "data-testid=\"publish-bridgebot-button\"",
+    "connect_bridgebot_btn": "data-testid=\"connect-bridgebot-button\"",
+    "select_all_checkbox": "data-testid=\"select-all-checkbox\"",
+    "url_input": "data-testid=\"crawl-url-input\"",
+    "level_selector": "data-testid=\"crawl-level-selector\"",
+    "path_prefix_input": "data-testid=\"crawl-path-prefix-input\"",
+    "page_limit_input": "data-testid=\"crawl-page-limit-input\"",
+    "js_render_toggle": "data-testid=\"crawl-js-render-toggle\"",
+    "results_table": "data-testid=\"results-table\"",
+    "page_drawer": "data-testid=\"page-detail-drawer\""
+  },
+
+  "instructions_to_main_agent": [
+    "Write all React code in .js / .jsx (not .tsx) as the repository is configured for JavaScript React 19.",
+    "Serve the entire React build as static files from FastAPI backend so the app runs standalone with a single command (e.g. uvicorn backend.main:app).",
+    "Include sample seed data or mock crawl engine with realistic extraction (HTML parsing, title, clean markdown/text, semantic search chunk generation) so the tool works immediately out-of-the-box even without external network access.",
+    "Ensure the BridgeBot integration is cleanly isolated: all crawling, inspection, JSON export works 100% locally with zero BridgeBot dependencies. BridgeBot only triggers upon explicit user connection & publish.",
+    "Provide clear export JSON feature downloading formatted search chunks with metadata (source_url, title, chunk_id, content, character_count).",
+    "Add toast notifications via sonner for actions like 'Crawl completed', 'JSON exported', 'Test access passed', and 'Connected to BridgeBot'."
+  ],
+
+  "UNIVERSAL GUIDELINES FOR MAIN AGENT": [
+    "You tend to converge toward generic, on distribution outputs. In frontend design, this creates what users call the AI slop aesthetic. Avoid this: make creative, distinctive frontends that surprise and delight.",
+    "Dark colors look good when used independently without gradients. DO NOT use dark colors as gradients.",
+    "Don't make generic centered layouts, simplistic gradients, and uniform styling.",
+    "Create depth through layered design elements with z-index hierarchy.",
+    "Use glass-morphism effects with backdrop filters (12-24px blur).",
+    "You MUST NOT apply universal transition. Eg: transition: all. This results in breaking transforms. Always add transitions for specific interactive elements like button, input excluding transforms.",
+    "You MUST NOT center align the app container, ie do not add .App { text-align: center; } in the css file. This disrupts the human natural reading flow of text.",
+    "Always use modern button styles like pill-shaped, or sharp button with interaction animations & color relevant to the app style.",
+    "NEVER use AI assistant Emoji characters like 🤖🧠💭💡🔮🎯 etc for icons. Use lucide-react icons instead.",
+    "Every interaction needs micro-animations - hover states, transitions, and entrance animations. Static = dead.",
+    "Use 2-3x more spacing than feels comfortable. Cramped designs look cheap.",
+    "Subtle grain textures, noise overlays, selection states, and loading animations: separates good from extraordinary.",
+    "Main agent relies on these specifications for layout, testing attributes, and component structures.",
+    "Use sonner for toasts from /app/frontend/src/components/ui/sonner.jsx"
+  ]
+}

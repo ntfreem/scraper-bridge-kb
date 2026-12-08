@@ -1,0 +1,47 @@
+{
+  "summary": "First end-to-end test of the BridgeBot Knowledge Crawler, run against the public URL with the controlled test site (127.0.0.1:8766) and the BridgeBot STUB (127.0.0.1:8765). Backend: the new regression file tests/test_crawler_api.py (18 tests) plus the existing tests/test_crawler.py (12 tests) pass, 30/30. That happened only after two environment fixes. (1) The supervisor test-site process was stale: it served /data.json instead of /api-data. I restarted crawler_test_site. (2) JS rendering failed in every crawl ('Executable doesn't exist ... chromium_headless_shell-1255'), because the backend process did not have PLAYWRIGHT_BROWSERS_PATH and the browsers live in /pw-browsers. I added it to backend/.env and restarted the backend. Verified: Test access works (200, title 'Home', preview) and SSRF blocks 127.0.0.1:8001, 169.254.169.254 and localhost:8765. L1-L4 levels, path restriction, URL dedup, the 302 duplicate, same-content duplicate, 404, pdf, json, external host, 401 on /protected (secret not sent), page limit 5, JS mode (/js-page becomes eligible, /js-only-link found at L3), cancellation (status cancelled, no queued/fetching rows, a second cancel returns 409), page detail with chunks, export (version 1, type url, category = host, Content-Disposition, 422 for an empty or ineligible selection), runs persist after a backend restart, delete returns 404 afterwards. BridgeBot via the stub: 409 when not connected, wrong password 401, connect, 422 for an unknown workspace, diff all NEW, publish imported N, then UNCHANGED, CHANGED after a stub PATCH, update in place keeps id, category 'Kept' and priority 2, disconnect. The secret is not in the settings response, exports, SQLite data or backend logs, and the test site never received the bypass header. Frontend (Playwright on the public URL): every flow above was tested in the UI and works: test access (success and blocked), L4 crawl table, filters, inspect drawer and chunks tab, select all, JSON download, connect dialog (wrong password toast, connect, disconnect), publish-not-connected, NEW, publish, UNCHANGED, CHANGED, update, JS L4 crawl cancel, delete run.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "crawler engine (/about vs /alias same-content dedup)", "issue": "Which page counts as the canonical copy is not deterministic. Workers run concurrently and the content hash is claimed by whichever fetch finishes first. In 3 of about 6 runs /about (BFS-first, seq 3) was marked 'duplicate, same content as /alias' and /alias became the eligible page. The spec expects /alias to be the duplicate. Fix: resolve ties by seq/BFS order, e.g. keep the lower seq page and re-mark the other."},
+      {"endpoint": "crawler engine (/to-metadata)", "issue": "The review request expects 'failed: blocked non-public'. Actual result: 'skipped: redirects to another host (169.254.169.254)', because the scope check runs before the outbound check. It is safe (nothing is fetched), but the reason text differs from the spec. Decide which one is intended and align spec and UI."},
+      {"endpoint": "GET /api/settings", "issue": "js_rendering_available only checks that the playwright Python import works. It returned true while the Chromium binary was missing, so the UI let users start JS crawls that then failed on every page. Consider a cached launch probe, or report the launch error on the run."},
+      {"endpoint": "environment", "issue": "The backend supervisor process had no PLAYWRIGHT_BROWSERS_PATH, so JS rendering was broken. Tester added PLAYWRIGHT_BROWSERS_PATH=\"/pw-browsers\" to backend/.env. Main agent: keep this, or document `playwright install chromium` for standalone use. The crawler_test_site supervisor process also had stale code (no reload); restarted."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "PublishDialog / Overline", "issue": "data-testid='publish-diff-summary' was not rendered because Overline did not forward props. Fixed by tester (Overline now spreads ...rest).", "selector": "[data-testid='publish-diff-summary']", "priority": "LOW (fixed)"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Results table on mobile (390px)", "issues": ["The table is table-fixed with fixed-width columns plus a 28% reason column, so the URL column shrinks to 0 width. URL and title text are invisible, and the 'URL' header overlaps 'LEVEL' ('URLEVEL'). Hide the reason/chars columns on small screens or allow horizontal scroll with a minimum table width."]},
+      {"screen": "Mobile layout", "issues": ["The runs sidebar stacks above the crawl form, so the 'New crawl' form starts below the fold once a few runs exist. Consider collapsing the runs list on mobile."]},
+      {"screen": "Results filters vs Run summary", "issues": ["The run summary 'Skipped' counter (e.g. 2) does not match the 'Skipped' filter tab (e.g. 15), because the filter also counts duplicate and cancelled rows. Rename the tab or align the counts."]},
+      {"screen": "Dialogs/drawer", "issues": ["Radix console warning: 'DialogContent requires a DialogTitle' (page detail drawer). Add a visually hidden title."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_crawler_api.py", "/app/backend/tests/test_crawler.py", "/app/test_reports/pytest/pytest_results.xml"],
+  "action_items": [
+    "Make same-content duplicate resolution deterministic (BFS/seq order wins), so /alias is always the duplicate of /about",
+    "Align the /to-metadata expectation: either run check_outbound before the scope check to report 'blocked non-public', or update the spec",
+    "Make js_rendering_available reflect a real browser launch, and keep PLAYWRIGHT_BROWSERS_PATH in backend/.env (or document playwright install)",
+    "Fix the mobile results table (URL column collapses to 0 width, header overlap)",
+    "Align the 'Skipped' counts between the run summary and the filter tab",
+    "Add a hidden DialogTitle to the page detail drawer"
+  ],
+  "critical_code_review_comments": [
+    "bridgebot.diff compares the BridgeBot source content to page text[:KB_MAX_TEXT_CHARS], but export splits pages over 8,000 chars into parts that BridgeBot re-joins (with '\\n\\n' at non-whitespace boundaries in the stub). Multi-part pages may therefore always show as CHANGED. They also produce several entries per canonical URL, which triggers the 'N entries share this URL' note. Not covered by the test site (all pages are under 1k chars); add a long page to the test site to verify.",
+    "SSRF: check_outbound resolves DNS, then httpx resolves again on connect (TOCTOU/DNS-rebinding window). Consider pinning the resolved IP. In render.py, WebSocket connections opened by page JS are not intercepted by context.route, so a JS-rendered page could reach internal hosts over ws://.",
+    "BridgeBotConnectDialog.disconnect has no try/catch, so an unhandled rejection is possible if the request fails.",
+    "Writing files under /app/backend (including tests/) triggers the uvicorn hot reload, which cancels in-flight crawls. Fine in dev, but note it for testers."
+  ],
+  "updated_files": ["/app/backend/tests/test_crawler_api.py", "/app/frontend/src/components/StatusPill.js", "/app/backend/.env (added PLAYWRIGHT_BROWSERS_PATH)"],
+  "success_rate": {"backend": "100% (30/30 after env fixes)", "frontend": "95% (all flows work; mobile table layout issue)"},
+  "test_credentials": "No crawler auth. BridgeBot STUB http://127.0.0.1:8765 admin@example.com / stub-password. /app/memory/test_credentials.md not present.",
+  "seed_data_creation": "None kept. All crawl runs I created were deleted by id, and the stub was reset. The pre-existing run 2953a0de (created before testing) was left untouched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend && python -m pytest tests/test_crawler_api.py tests/test_crawler.py -q -n 0. The connect dialog inputs are bridgebot-base-url-input, bridgebot-email-input and bridgebot-password-input. If /api-data shows as /data.json, restart crawler_test_site. JS rendering needs PLAYWRIGHT_BROWSERS_PATH=/pw-browsers in backend/.env. test_alias_is_duplicate_deterministic is flaky because of the race above (passed 3/3 in the pytest run, but reproduced in 2 UI runs).",
+  "flaky_tests": ["test_alias_is_duplicate_deterministic: underlying race seen in about 50% of L2/L4 crawls"]
+}
