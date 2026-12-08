@@ -93,3 +93,9 @@ backend/data/
 backend/.venv/
 backend/.env
 frontend/build/
+.env
+.env.*
+*.env
+credentials.json
+*.key
+.credentials
